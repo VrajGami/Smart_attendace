@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Attendance Scanner</title>
+</head>
+<body>
+    <h1>QR Attendance Scanner</h1>
+    <div id="reader"></div>
+    <div id="result"></div>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <script>
+        const html5QrCode = new Html5Qrcode("reader");
+
+        html5QrCode.start(
+            { facingMode: "environment" },
+            { fps: 10, qrbox: 250 },
+            (decodedText) => {
+                console.log("QR detected:", decodedText);
+                fetch("/attendance/verify/", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ token: decodedText })
+                })
+                .then(res => res.json())
+                .then(data => {
+                    document.getElementById("result").innerHTML = `
+                        <h2>Status: ${data.status}</h2>
+                        <p>User: ${data.user}</p>
+                        <p>Time: ${data.timestamp}</p>
+                    `;
+                });
+                html5QrCode.stop();
+            }
+        );
+    </script>
+</body>
+</html>
